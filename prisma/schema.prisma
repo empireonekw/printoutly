@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// role: ADMIN | SELLER | CUSTOMER ; status: ACTIVE | SUSPENDED
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  passwordHash  String
+  role          String        @default("SELLER")
+  status        String        @default("ACTIVE")
+  plan          String        @default("FREE") // FREE | PREMIUM
+  walletBalance Int           @default(0) // cents
+  createdAt     DateTime      @default(now())
+  stores        Store[]
+  products      Product[]
+  sellerOrders  Order[]       @relation("SellerOrders")
+  customerOrders Order[]      @relation("CustomerOrders")
+  transactions  Transaction[]
+  uploads       Upload[]
+}
+
+// channel: POPUP | ETSY | SHOPIFY | MANUAL
+model Store {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  slug         String    @unique
+  channel      String    @default("POPUP")
+  connected    Boolean   @default(true)
+  externalId   String?
+  accessToken  String?
+  refreshToken String?
+  settings     String    @default("{}") // JSON: shipFrom, orderApproval, branding, giftMessage, gpsr
+  createdAt    DateTime  @default(now())
+  products     Product[]
+  orders       Order[]
+}
+
+model Category {
+  id         String      @id @default(cuid())
+  name       String
+  slug       String      @unique
+  group      String // Men | Women | Kids | Accessories | Home and Living
+  image      String
+  blueprints Blueprint[]
+}
+
+model PrintProvider {
+  id             String          @id @default(cuid())
+  name           String
+  location       String
+  country        String
+  rating         Float           @default(4.5)
+  productionDays Float           @default(2)
+  active         Boolean         @default(true)
+  offers         ProviderOffer[]
+  products       Product[]
+}
+
+// A catalog (blank) product
+model Blueprint {
+  id           String          @id @default(cuid())
+  title        String
+  brand        String
+  model        String
+  description  String
+  mockupType   String // tee | hoodie | sweatshirt | mug | poster | tote | phonecase | pillow | cap | sticker | canvas | stocking
+  image        String
+  gallery      String          @default("[]")
+  colors       String          @default("[]") // [{name,hex}]
+  sizes        String          @default("[]")
+  printAreas   String          @default("[\"Front side\"]")
+  methods      String          @default("[\"DTG\"]")
+  badges       String          @default("[]")
+  features     String          @default("[]")
+  active       Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  categoryId   String
+  category     Category        @relation(fields: [categoryId], references: [id])
+  offers       ProviderOffer[]
+  products     Product[]
+}
+
+model ProviderOffer {
+  id          String        @id @default(cuid())
+  blueprintId String
+  blueprint   Blueprint     @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  providerId  String
+  provider    PrintProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  price       Int // production cost cents
+  shipping    Int // first item shipping cents
+  @@unique([blueprintId, providerId])
+}
+
+// status: DRAFT | PUBLISHED | UNPUBLISHED | REMOVED
+model Product {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId     String
+  store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  blueprintId String
+  blueprint   Blueprint     @relation(fields: [blueprintId], references: [id])
+  providerId  String
+  provider    PrintProvider @relation(fields: [providerId], references: [id])
+  title       String
+  description String        @default("")
+  tags        String        @default("")
+  design      String        @default("{}") // JSON per print area: {layers:[...]}
+  colors      String        @default("[]")
+  sizes       String        @default("[]")
+  retailPrice Int
+  status      String        @default("DRAFT")
+  externalId  String?
+  personalizable Boolean    @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  orderItems  OrderItem[]
+}
+
+// status: ON_HOLD | PAYMENT_NOT_RECEIVED | IN_PRODUCTION | READY_TO_SHIP | SHIPPED | DELIVERED | CANCELED
+model Order {
+  id             String      @id @default(cuid())
+  number         String      @unique
+  storeId        String
+  store          Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  sellerId       String
+  seller         User        @relation("SellerOrders", fields: [sellerId], references: [id], onDelete: Cascade)
+  customerId     String?
+  customer       User?       @relation("CustomerOrders", fields: [customerId], references: [id])
+  customerName   String
+  customerEmail  String
+  address        String      @default("{}")
+  source         String      @default("POPUP") // POPUP | ETSY | MANUAL | SAMPLE
+  status         String      @default("ON_HOLD")
+  retailTotal    Int         @default(0)
+  productionCost Int         @default(0)
+  shippingCost   Int         @default(0)
+  tracking       String?
+  carrier        String?
+  sentToProductionAt DateTime?
+  createdAt      DateTime    @default(now())
+  items          OrderItem[]
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  color       String
+  size        String
+  quantity    Int
+  retailPrice Int
+  cost        Int
+}
+
+// type: TOPUP | CHARGE | REFUND | PAYOUT | ADJUSTMENT
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String
+  amount      Int
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model Upload {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  url       String
+  createdAt DateTime @default(now())
+}
+
+model PlatformSetting {
+  key   String @id
+  value String
+}
