@@ -12,6 +12,8 @@ const PATHS = {
   wallet: "M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7a2 2 0 0 1 2-3h12v3M16 13h2",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5",
   plus: "M12 5v14M5 12h14",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  chevron: "M6 9l6 6 6-6",
   close: "M6 6l12 12M18 6L6 18",
   text: "M5 7V4h14v3M12 4v16M9 20h6",
   image: "M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15 8.5h.01",

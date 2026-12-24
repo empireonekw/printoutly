@@ -104,3 +104,15 @@ test("every catalog item has a drawing, a tile colour and a known department", a
     assert.ok(i.suggestedCents > i.baseCents + i.shippingCents || i.slug === "die-cut-sticker", `${i.slug} loses money`);
   }
 });
+
+test("guides have unique links, real covers and text", async () => {
+  const { GUIDES } = await import("../lib/guides.js");
+  const { CATALOG } = await import("../lib/catalogData.js");
+  const { TEMPLATES } = await import("../lib/design.js");
+  const { AREAS } = await import("../lib/mockups.js");
+  assert.equal(new Set(GUIDES.map((g) => g.slug)).size, GUIDES.length);
+  for (const g of GUIDES) {
+    assert.ok(AREAS[g.cover.type] && TEMPLATES.some((t) => t.id === g.cover.design), g.slug);
+    for (const s of g.sections(CATALOG)) assert.ok(s.h && (s.p?.length || s.steps?.length), `${g.slug}: ${s.h}`);
+  }
+});

@@ -48,6 +48,7 @@ export default async function Home() {
             </ol>
           </div>
         </section>
+        <WorldMap items={items} />
         {items.length > 0 && (
           <section id="pricing" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-20 sm:px-8">
             <h2 className="mb-3 text-[clamp(2rem,4vw,3.2rem)]">Free to use. You set the margin.</h2>
@@ -64,9 +65,8 @@ export default async function Home() {
             <Mockup type="tee" color="#f2b632" layers={templateLayers("race")} className="-mb-16 w-full max-w-md justify-self-center" />
           </div>
         </section>
-        <WorldMap items={items} />
       </main>
-      <SiteFooter items={items} signedIn={user} />
+      <SiteFooter items={items} signedIn={user} banner={false} />
     </>
   );
 }
