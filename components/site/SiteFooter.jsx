@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { Logo } from "@/components/ui";
+import { catalogUrl, categoriesOf, DEPARTMENTS, inDepartment } from "@/lib/departments";
+
+export default function SiteFooter({ items, signedIn }) {
+  // Built from the catalog, so a category never links to an empty page.
+  const columns = DEPARTMENTS.map((d) => ({
+    title: d.label,
+    href: catalogUrl("/browse", { d: d.id }),
+    links: categoriesOf(inDepartment(items, d.id)).map((c) => [c, catalogUrl("/browse", { d: d.id, c })]),
+  })).filter((c) => c.links.length);
+  columns.push({
+    title: "Printoutly",
+    links: [
+      ["Full catalog", "/browse"], ["New arrivals", catalogUrl("/browse", { f: "new" })], ["How it works", "/#how"], ["Pricing", "/#pricing"],
+      ...(signedIn ? [["Dashboard", "/overview"], ["Orders", "/orders"], ["Billing", "/billing"]] : [["Log in", "/login"], ["Open a shop", "/register"]]),
+    ],
+  });
+  return (
+    <footer className="bg-ink text-white">
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/25 pb-10">
+          <p className="max-w-[16ch] text-[clamp(2rem,4vw,3.2rem)] leading-[1.05] font-bold tracking-tight">Make something people keep.</p>
+          <Link href={signedIn ? "/products/new" : "/register"} className="btn btn-lg bg-marigold text-ink hover:bg-white">Start designing</Link>
+        </div>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 py-12 sm:grid-cols-3 lg:grid-cols-6">
+          {columns.map((c) => (
+            <div key={c.title}>
+              <h2 className="text-base tracking-normal">{c.href ? <Link href={c.href} className="underline-offset-4 hover:underline">{c.title}</Link> : c.title}</h2>
+              <ul className="mt-3">
+                {c.links.map(([label, href]) => <li key={label}><Link href={href} className="inline-block py-1 text-white/75 underline-offset-4 hover:text-white hover:underline">{label}</Link></li>)}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/25 pt-8">
+          <Logo />
+          <p className="text-sm text-white/75">Print on demand for independent shops.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
