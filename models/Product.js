@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { defineModel } from "../lib/model.js";
 
 const schema = new mongoose.Schema(
   {
@@ -12,9 +13,11 @@ const schema = new mongoose.Schema(
     colors: { type: [String], default: [] },
     retailCents: { type: Number, required: true },
     stores: [{ type: mongoose.Schema.Types.ObjectId, ref: "Store" }],
+    // Etsy listings made from this product. done: false means a draft that stopped halfway.
+    etsy: [{ _id: false, shopId: Number, listingId: Number, done: Boolean, at: Date }],
     archived: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
 
-export default mongoose.models.Product || mongoose.model("Product", schema);
+export default defineModel("Product", schema);

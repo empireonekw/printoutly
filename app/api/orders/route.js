@@ -1,6 +1,7 @@
 import { ApiError, objectId, readJson, route, str } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
-import { createOrder, variantSku } from "@/lib/orders";
+import { createOrder } from "@/lib/orders";
+import { variantSku } from "@/lib/products";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 

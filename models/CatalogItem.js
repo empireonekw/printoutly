@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { defineModel } from "../lib/model.js";
 
 const schema = new mongoose.Schema({
   slug: { type: String, required: true, unique: true },
@@ -18,4 +19,4 @@ const schema = new mongoose.Schema({
   sort: { type: Number, default: 0 },
 });
 
-export default mongoose.models.CatalogItem || mongoose.model("CatalogItem", schema);
+export default defineModel("CatalogItem", schema);

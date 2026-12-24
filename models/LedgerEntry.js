@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { defineModel } from "../lib/model.js";
 
 // Durable audit copy of what the payment gateway did. The gateway stays the source of truth.
 const schema = new mongoose.Schema({
@@ -13,4 +14,4 @@ const schema = new mongoose.Schema({
   at: { type: Date, required: true },
 });
 
-export default mongoose.models.LedgerEntry || mongoose.model("LedgerEntry", schema);
+export default defineModel("LedgerEntry", schema);

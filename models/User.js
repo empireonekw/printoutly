@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { defineModel } from "../lib/model.js";
 
 const schema = new mongoose.Schema(
   {
@@ -11,4 +12,4 @@ const schema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.User || mongoose.model("User", schema);
+export default defineModel("User", schema);

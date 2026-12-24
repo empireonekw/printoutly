@@ -116,3 +116,64 @@ test("guides have unique links, real covers and text", async () => {
     for (const s of g.sections(CATALOG)) assert.ok(s.h && (s.p?.length || s.steps?.length), `${g.slug}: ${s.h}`);
   }
 });
+
+test("etsy: sign-in link, webhook signature, receipt rules and address", async () => {
+  process.env.ETSY_API_KEY = "key";
+  process.env.APP_URL = "https://shop.test/";
+  const { carrierOf, newSignIn, signInUrl, verifyEtsyWebhook } = await import("../lib/etsy.js");
+  const { receiptAction } = await import("../lib/etsySync.js");
+  const crypto = await import("node:crypto");
+
+  const s = newSignIn();
+  const q = new URL(signInUrl(s)).searchParams;
+  assert.equal(q.get("redirect_uri"), "https://shop.test/api/etsy/callback");
+  assert.equal(q.get("code_challenge"), crypto.createHash("sha256").update(s.verifier).digest("base64url"));
+  assert.equal(q.get("scope"), "shops_r shops_w transactions_r transactions_w listings_r listings_w");
+
+  const key = Buffer.from("a test signing key");
+  const secret = `whsec_${key.toString("base64")}`;
+  const at = String(Math.floor(Date.now() / 1000));
+  const good = crypto.createHmac("sha256", key).update(`m1.${at}.{}`).digest("base64");
+  const h = (sig, t = at) => new Headers({ "webhook-id": "m1", "webhook-timestamp": t, "webhook-signature": sig });
+  assert.ok(verifyEtsyWebhook("{}", h(good), secret));
+  assert.ok(verifyEtsyWebhook("{}", h(`v1,bad v1,${good}`), secret));
+  assert.ok(!verifyEtsyWebhook("{ }", h(good), secret));
+  assert.ok(!verifyEtsyWebhook("{}", h(good), ""));
+  assert.ok(!verifyEtsyWebhook("{}", h(good), secret, Date.now() + 600_000));
+
+  const connected = new Date("2026-01-01");
+  const r = { status: "Paid", is_paid: true, is_shipped: false, created_timestamp: connected / 1000 + 5 };
+  assert.equal(receiptAction(r, connected), "import");
+  assert.equal(receiptAction({ ...r, created_timestamp: connected / 1000 - 5 }, connected), null);
+  assert.equal(receiptAction({ ...r, is_shipped: true }, connected), null);
+  assert.equal(receiptAction({ ...r, is_paid: false }, connected), null);
+  assert.equal(receiptAction({ ...r, status: "Canceled" }, connected), "cancel");
+
+  const o = parseOrder("etsy", { receipt_id: 9, name: "Pat O&#39;Neil", first_line: "1 Road", second_line: "Apt 2", city: "Austin", state: "TX", zip: "78701", country_iso: "US", transactions: [{ sku: "A", quantity: 1, price: { amount: 2000, divisor: 100, currency_code: "EUR" } }] });
+  assert.deepEqual([o.customer.name, o.customer.address, o.customer.city], ["Pat O'Neil", "1 Road, Apt 2", "Austin TX 78701"]);
+  assert.equal(o.lines[0].priceCents, undefined);
+  assert.equal(carrierOf("1Z999AA10123456784"), "ups");
+  assert.equal(carrierOf("PO123"), "other");
+});
+
+test("etsy listings: every catalog item has a category, valid SKUs and matching variations", async () => {
+  const { CATALOG } = await import("../lib/catalogData.js");
+  const { cleanTitle, leadDays, listingInventory, listingText, taxonomyId, variationImages } = await import("../lib/etsyListing.js");
+  for (const item of CATALOG) {
+    assert.ok(taxonomyId(item) > 0, item.slug);
+    const [min, max] = leadDays({ leadDays: "2-4", ...item });
+    assert.ok(min > 0 && max >= min, item.slug);
+    const product = { sku: "P1234ABCD", title: item.title, colors: item.colors.map((c) => c.name) };
+    const inv = listingInventory(product, item, 20, 5);
+    assert.equal(inv.products.length, item.colors.length * item.sizes.length);
+    assert.ok(inv.products.every((p) => p.sku.length <= 32), item.slug);
+    assert.equal(new Set(inv.products.map((p) => p.sku)).size, inv.products.length);
+    assert.ok(inv.products.every((p) => p.property_values.length === inv.sku_on_property.length));
+    const one = listingInventory({ ...product, colors: [item.colors[0].name] }, { ...item, sizes: [{ name: "One size" }] }, 20, 5);
+    assert.deepEqual([one.products.length, one.products[0].property_values, one.sku_on_property], [1, [], []]);
+    assert.ok(listingText(product, { leadDays: "2-4", ...item }).description.length > 40);
+  }
+  assert.equal(cleanTitle("A & B & C: 100% 🎉 good: <b>"), "A & B C: 100% good <b>");
+  const v = (id, values) => ({ property_values: [{ property_id: 513, value_ids: [id], values }] });
+  assert.deepEqual(variationImages({ products: [v(1, ["Ink"]), v(1, ["Ink"]), v(2, ["Sky"])] }, { Ink: 9 }), [{ property_id: 513, value_id: 1, image_id: 9 }]);
+});

@@ -1,7 +1,7 @@
 import { ApiError, objectId, route } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
-import { variantSku } from "@/lib/orders";
+import { variantSku } from "@/lib/products";
 import { platforms, signBody } from "@/lib/webhooks";
 import { POST as receiveWebhook } from "@/app/api/webhooks/[platform]/route";
 import Product from "@/models/Product";

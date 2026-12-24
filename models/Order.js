@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { defineModel } from "../lib/model.js";
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -10,6 +11,8 @@ const schema = new mongoose.Schema(
     platform: { type: String, default: "manual" },
     externalOrderId: { type: String, required: true },
     number: { type: String, required: true },
+    // Set on orders read from Etsy, never on test orders: tracking is sent back to this receipt.
+    etsyReceiptId: Number,
     customer: { name: String, email: String, address: String, city: String, country: String },
     items: [
       {
@@ -44,4 +47,4 @@ const schema = new mongoose.Schema(
 schema.index({ user: 1, store: 1, externalOrderId: 1 }, { unique: true });
 schema.index({ user: 1, createdAt: -1 });
 
-export default mongoose.models.Order || mongoose.model("Order", schema);
+export default defineModel("Order", schema);

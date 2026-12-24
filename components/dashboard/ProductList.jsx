@@ -7,13 +7,15 @@ import Mockup from "@/components/Mockup";
 import { api, Icon, Modal, useToast } from "@/components/ui";
 import { money } from "@/lib/format";
 import { TILE } from "@/lib/mockups";
+import EtsyPublish, { onEtsy } from "./EtsyPublish";
 
 const skuFor = (p, color, size) => `${p.sku}-${color}-${size}`.toUpperCase().replace(/[^A-Z0-9-]+/g, "");
 
-export default function ProductList({ products }) {
+export default function ProductList({ products, etsyStores }) {
   const router = useRouter();
   const toast = useToast();
   const [skus, setSkus] = useState(null);
+  const [publishing, setPublishing] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -56,9 +58,10 @@ export default function ProductList({ products }) {
               <p className="text-sm text-soft">
                 {money(p.retailCents - p.catalogItem.baseCents)} margin before shipping{p.stores.length > 0 && `, listed in ${p.stores.map((s) => s.name).join(", ")}`}
               </p>
-              <div className="mt-2.5 flex gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 <Link href={`/products/${p._id}`} className="btn btn-plain btn-sm">Edit</Link>
                 <button className="btn btn-plain btn-sm" onClick={() => setSkus(p)}>SKUs</button>
+                <button className="btn btn-plain btn-sm" onClick={() => setPublishing(p)}>{onEtsy(p, etsyStores) ? "On Etsy" : "Publish to Etsy"}</button>
                 <button className="btn btn-quiet btn-sm ml-auto text-soft" onClick={() => setRemoving(p)} aria-label={`Archive ${p.title}`}><Icon name="trash" size={18} /></button>
               </div>
             </li>
@@ -76,6 +79,9 @@ export default function ProductList({ products }) {
             </li>
           ))}
         </ul>
+      </Modal>
+      <Modal open={Boolean(publishing)} onClose={() => setPublishing(null)} title={publishing ? `${publishing.title} on Etsy` : ""}>
+        {publishing && <EtsyPublish key={publishing._id} product={publishing} stores={etsyStores} onClose={() => setPublishing(null)} />}
       </Modal>
       <Modal open={Boolean(removing)} onClose={() => setRemoving(null)} title="Archive this product?">
         <p>{removing?.title} leaves your product list. Orders for its SKUs will still be printed until you remove it from your shop.</p>

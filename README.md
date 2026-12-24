@@ -34,8 +34,22 @@ The mock needs one long-running server with a writable disk, so replace it befor
 `POST /api/webhooks/{shopify|woocommerce|etsy}?store={storeId}`, signed with a base64 HMAC-SHA256 of the raw body.
 Orders are unique per store and external order id. Lines are matched to products by SKU.
 
+## Etsy
+
+Merchants press **Connect with Etsy** on the Stores page and approve on Etsy (OAuth 2 with PKCE).
+
+1. In your Etsy app, register `APP_URL/api/etsy/callback` as a callback URL. It must match exactly, and Etsy asks for https.
+2. Set `ETSY_API_KEY` (keystring) and `ETSY_SHARED_SECRET`, then restart.
+3. For instant orders, add `APP_URL/api/etsy/webhook` in Etsy's webhook portal for `order.paid` and `order.canceled`, and set `ETSY_WEBHOOK_SECRET`.
+
+Without step 3, orders are fetched when a merchant opens Orders or Stores (at most every 5 minutes) or presses Check for orders.
+Only orders placed after connecting are imported. Tokens are stored encrypted. Shipping an order sends its tracking number to Etsy.
+
+**Publish to Etsy** (Products page) creates a draft listing with one picture per color and a SKU per variant. Pictures are drawn in the browser from the product drawing.
+Shops connected before this existed must approve once more, because it needs extra permissions.
+
 ## Not connected yet
 
 - `lib/mailer.js` logs emails instead of sending them.
 - Artwork is stored in `data/uploads` unless the Cloudinary variables are set.
-- Products are not pushed to shops. Merchants copy SKUs into their own listings.
+- Products are pushed to Etsy only, as drafts, and later edits are not sent. For other shops merchants copy the SKUs.

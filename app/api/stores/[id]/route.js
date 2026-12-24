@@ -1,12 +1,13 @@
 import { ApiError, objectId, readJson, route, str } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
+import { revokeAccess } from "@/lib/etsy";
 import Product from "@/models/Product";
 import Store from "@/models/Store";
 
 async function ownStore(id) {
   const user = await requireUser();
-  const store = await Store.findOne({ _id: objectId(id, "Store"), user: user._id }).select("+secretEnc");
+  const store = await Store.findOne({ _id: objectId(id, "Store"), user: user._id }).select("+secretEnc +etsy.tokenEnc");
   if (!store) throw new ApiError(404, "Store not found.");
   return store;
 }
@@ -29,5 +30,6 @@ export const DELETE = route(async (_req, { id }) => {
   const store = await ownStore(id);
   await Product.updateMany({ user: store.user }, { $pull: { stores: store._id } });
   await store.deleteOne();
+  if (store.etsy?.tokenEnc) await revokeAccess(store.etsy.tokenEnc);
   return { ok: true };
 });

@@ -110,7 +110,7 @@ export default function OrderList({ orders, products, isAdmin, openId }) {
             <div className="space-y-6">
               <div>
                 <h3 className="mb-1 text-base">Ship to</h3>
-                <p>{order.customer.name}<br />{order.customer.address}<br />{[order.customer.city, order.customer.country].filter(Boolean).join(", ")}</p>
+                <p>{order.customer.name}<br />{order.customer.address || <span className="text-tomato">No address was shared. Check the order in your shop before printing.</span>}<br />{[order.customer.city, order.customer.country].filter(Boolean).join(", ")}</p>
                 {order.tracking && <p className="mt-2">Tracking <b>{order.tracking}</b></p>}
               </div>
               <div>
