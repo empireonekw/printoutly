@@ -9,6 +9,7 @@
     "start": "next start",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "smoke": "node --env-file=.env.local scripts/smoke.mjs",
+    "deploy": "node scripts/deploy.mjs",
     "test": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {

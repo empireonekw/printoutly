@@ -18,6 +18,35 @@ npm run dev
 | `npm run smoke` | End-to-end API check against the running local app. Empties the demo merchant's mock wallet first |
 | `npm run build && npm start` | Production build |
 
+## Put it online
+
+The live site runs on our server with PM2, nginx and the server's own MongoDB, behind Cloudflare.
+
+Commit your changes, then run this on your computer:
+
+```
+npm run deploy
+```
+
+It sends your commits to GitHub, sends the settings in `.env.local` to the server over SSH, and updates the live site.
+If a new version does not come up, the previous one is put back. It needs a file named `.deploy-host` in this folder
+with the server login, for example `root@203.0.113.5`. Git ignores that file and `.env.local`.
+
+Everything also works from a terminal on the server alone. The first run makes the settings file with random secrets:
+
+```
+git clone https://github.com/empireonekw/printoutly.git /www/wwwroot/printoutly-app
+bash /www/wwwroot/printoutly-app/scripts/deploy.sh
+```
+
+Later updates need only the second line. To change settings such as the Etsy keys, edit
+`/www/wwwroot/printoutly-app/.env.local` on the server, then run `pm2 restart printoutly-app`.
+
+- Never commit `.env.local`: this repository is public.
+- The server keeps its own database, web address, secrets and first password. Changing `ENCRYPTION_KEY` would make saved Etsy logins unreadable.
+- Artwork and wallet balances are in the `data` folder on the server. Updates leave it alone, but it needs its own backup.
+- The first run makes a new database on the server and adds the catalog and the first accounts (`npm run seed`). Atlas is not used. Use the PM2 app as one process only: balances are kept in its memory.
+
 ## How billing works
 
 1. **Authorize**: an order arrives and its cost moves from available to reserved. If the wallet is short, the order waits and is funded by the next top-up.
