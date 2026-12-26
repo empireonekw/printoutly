@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import Mockup from "@/components/Mockup";
+import { Filters, Pager, Search } from "@/components/admin/Parts";
 import { api, Badge, Empty, Field, Icon, Modal, PageHeader, useToast } from "@/components/ui";
 import { day, dayTime, money, ORDER_STATUS, PLATFORM } from "@/lib/format";
 import { TILE } from "@/lib/mockups";
@@ -11,7 +12,8 @@ import { TILE } from "@/lib/mockups";
 const Status = ({ s }) => <Badge tone={ORDER_STATUS[s].tone}>{ORDER_STATUS[s].label}</Badge>;
 const DONE = { pay: "Funds reserved", produce: "Sent to production", cancel: "Order cancelled", ship: "Marked as shipped", deliver: "Marked as delivered" };
 
-export default function OrderList({ orders, products, isAdmin, openId }) {
+export default function OrderList({ orders, products, admin, openId }) {
+  const isAdmin = Boolean(admin);
   const router = useRouter();
   const toast = useToast();
   const [filter, setFilter] = useState("all");
@@ -19,7 +21,7 @@ export default function OrderList({ orders, products, isAdmin, openId }) {
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const order = orders.find((o) => o._id === open);
+  const order = orders.find((o) => o._id === open) ?? (admin?.linked?._id === open ? admin.linked : undefined);
   const shown = orders.filter((o) => filter === "all" || o.status === filter);
 
   async function act(target, action, extra) {
@@ -38,11 +40,18 @@ export default function OrderList({ orders, products, isAdmin, openId }) {
 
   return (
     <>
-      <PageHeader title={isAdmin ? "Print floor" : "Orders"} sub={isAdmin ? "Every merchant order. Add tracking when a parcel leaves the building." : undefined}>
+      <PageHeader title="Orders" sub={isAdmin ? "Every order from every seller. Add tracking when a parcel leaves the building." : undefined}>
         {!isAdmin && products.length > 0 && <button className="btn btn-primary" onClick={() => setCreating(true)}><Icon name="plus" />New order</button>}
       </PageHeader>
 
-      {!orders.length ? (
+      {isAdmin && (
+        <>
+          <Search action="/orders" q={admin.q} keep={{ status: admin.status }} label="Order, customer, product, tracking or seller" />
+          <Filters base="/orders" name="status" value={admin.status} params={{ q: admin.q }}
+            options={[["", "All", Object.values(admin.counts).reduce((a, b) => a + b, 0)], ...Object.entries(ORDER_STATUS).map(([k, v]) => [k, v.label, admin.counts[k] ?? 0])]} />
+        </>
+      )}
+      {isAdmin && !orders.length && (admin.q || admin.status) ? <p className="rounded-tile bg-mist p-8 text-center text-soft">No orders match.</p> : !orders.length ? (
         isAdmin || products.length ? (
           <Empty title="No orders yet" text={isAdmin ? "Orders show up here as merchants receive them." : "Send a test order from a connected store, or create one by hand."} href={isAdmin ? undefined : "/stores"} action="Go to stores" />
         ) : (
@@ -50,24 +59,25 @@ export default function OrderList({ orders, products, isAdmin, openId }) {
         )
       ) : (
         <>
-          <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+          {!isAdmin && <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
             {[["all", "All"], ...Object.entries(ORDER_STATUS).map(([k, v]) => [k, v.label])].map(([k, label]) => {
               const n = k === "all" ? orders.length : orders.filter((o) => o.status === k).length;
               return (n > 0 || k === filter) && (
                 <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)} className={`min-h-9 rounded-ctl px-3.5 font-semibold ${filter === k ? "bg-ink text-white" : "bg-mist hover:bg-line"}`}>{label} <span className="num font-normal">{n}</span></button>
               );
             })}
-          </div>
+          </div>}
           <div className="panel overflow-x-auto">
             <table className="w-full min-w-[720px] text-left">
               <thead className="border-b border-line text-sm text-soft">
-                <tr>{["Order", "Date", "Customer", "Source", "Status"].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}<th className="px-4 py-3 text-right font-semibold">Cost</th>{!isAdmin && <th className="px-4 py-3 text-right font-semibold">Profit</th>}<th /></tr>
+                <tr>{["Order", "Date", ...(isAdmin ? ["Seller"] : []), "Customer", "Source", "Status"].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}<th className="px-4 py-3 text-right font-semibold">Cost</th>{!isAdmin && <th className="px-4 py-3 text-right font-semibold">Profit</th>}<th /></tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {shown.map((o) => (
                   <tr key={o._id} className="hover:bg-mist">
                     <td className="px-4 py-3"><button className="link" onClick={() => setOpen(o._id)}>{o.number}</button></td>
                     <td className="px-4 whitespace-nowrap">{day(o.createdAt)}</td>
+                    {isAdmin && <td className="px-4">{o.user ? <Link href={`/admin/users/${o.user._id}`} className="link">{o.user.businessName || o.user.name}</Link> : "Unknown"}</td>}
                     <td className="px-4">{o.customer.name}<span className="block text-sm text-soft">{o.items.reduce((n, i) => n + i.quantity, 0)} x {o.items[0]?.title}{o.items.length > 1 && ` and ${o.items.length - 1} more`}</span></td>
                     <td className="px-4 whitespace-nowrap">{PLATFORM[o.platform]}</td>
                     <td className="px-4"><Status s={o.status} /></td>
@@ -83,6 +93,7 @@ export default function OrderList({ orders, products, isAdmin, openId }) {
             </table>
             {!shown.length && <p className="p-8 text-center text-soft">No orders with this status.</p>}
           </div>
+          {isAdmin && <Pager base="/orders" page={admin.page} pages={admin.pages} params={{ q: admin.q, status: admin.status }} />}
         </>
       )}
 

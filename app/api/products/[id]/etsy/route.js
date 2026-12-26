@@ -14,6 +14,7 @@ async function load(id, storeId) {
   const user = await requireUser();
   const product = await Product.findOne({ _id: objectId(id, "Product"), user: user._id, archived: false }).populate("catalogItem");
   if (!product) throw new ApiError(404, "Product not found.");
+  if (product.blocked) throw new ApiError(409, "Printoutly took this product down, so it cannot be published.");
   const store = await Store.findOne({ _id: objectId(storeId, "Store"), user: user._id, "etsy.shopId": { $exists: true } });
   if (!store) throw new ApiError(404, "Store not found.");
   return { user, product, item: product.catalogItem, store };

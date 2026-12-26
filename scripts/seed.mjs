@@ -13,7 +13,9 @@ const password = process.env.DEMO_PASSWORD;
 if (!password || password.length < 8) throw new Error("Set DEMO_PASSWORD (8+ characters) in .env.local first.");
 
 await connectDb();
-await Promise.all(CATALOG.map(({ slug, ...data }) => CatalogItem.updateOne({ slug }, { $set: data }, { upsert: true })));
+// Prices are only set the first time. After that they belong to the admin panel.
+await Promise.all(CATALOG.map(({ slug, baseCents, shippingCents, suggestedCents, ...data }) =>
+  CatalogItem.updateOne({ slug }, { $set: data, $setOnInsert: { baseCents, shippingCents, suggestedCents } }, { upsert: true })));
 
 const passwordHash = await bcrypt.hash(password, 11);
 const account = (email, data) =>

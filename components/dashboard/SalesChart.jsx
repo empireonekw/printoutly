@@ -9,7 +9,7 @@ const ceil = (v) => {
 };
 
 /** Single series, so no legend: the heading names it. */
-export default function SalesChart({ days }) {
+export default function SalesChart({ days, label = "Sales" }) {
   const [hover, setHover] = useState(null);
   const peak = Math.max(...days.map((d) => d.cents));
   const max = peak ? ceil(peak) : 10000;
@@ -43,7 +43,7 @@ export default function SalesChart({ days }) {
       <details className="mt-4 text-sm">
         <summary className="link w-fit">Show as table</summary>
         <table className="num mt-3 w-full max-w-sm text-left">
-          <thead><tr className="border-b border-line"><th className="py-1.5">Day</th><th className="text-right">Orders</th><th className="text-right">Sales</th></tr></thead>
+          <thead><tr className="border-b border-line"><th className="py-1.5">Day</th><th className="text-right">Orders</th><th className="text-right">{label}</th></tr></thead>
           <tbody>{days.map((d) => <tr key={d.label} className="border-b border-line"><td className="py-1.5">{d.label}</td><td className="text-right">{d.orders}</td><td className="text-right">{money(d.cents)}</td></tr>)}</tbody>
         </table>
       </details>

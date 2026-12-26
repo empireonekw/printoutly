@@ -14,12 +14,22 @@ const NAV = [
   ["/billing", "Billing", "wallet"],
 ];
 
+const ADMIN_NAV = [
+  ["/admin", "Overview", "home"],
+  ["/admin/users", "Users", "users"],
+  ["/orders", "Orders", "box"],
+  ["/admin/products", "Products", "shirt"],
+  ["/admin/stores", "Stores", "store"],
+  ["/admin/catalog", "Catalog", "grid"],
+  ["/admin/money", "Money", "wallet"],
+];
+
 export default function Shell({ user, available, children }) {
   const path = usePathname();
   const router = useRouter();
   const toast = useToast();
-  const nav = user.role === "admin" ? NAV.filter(([href]) => href === "/orders" || href === "/catalog") : NAV;
-  const active = (href) => path === href || path.startsWith(`${href}/`);
+  const nav = user.role === "admin" ? ADMIN_NAV : NAV;
+  const active = (href) => path === href || (href !== "/admin" && path.startsWith(`${href}/`));
 
   async function logout() {
     try {
@@ -55,7 +65,7 @@ export default function Shell({ user, available, children }) {
           <div className="flex items-center justify-between lg:px-3">
             <div className="hidden min-w-0 lg:block">
               <p className="truncate font-semibold">{user.businessName || user.name}</p>
-              <p className="truncate text-sm text-soft">{user.role === "admin" ? "Print floor" : user.name}</p>
+              <p className="truncate text-sm text-soft">{user.role === "admin" ? "Admin" : user.name}</p>
             </div>
             <button onClick={logout} className="btn btn-quiet -mr-2" aria-label="Log out" title="Log out"><Icon name="logout" /></button>
           </div>

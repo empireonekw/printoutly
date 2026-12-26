@@ -47,6 +47,13 @@ Later updates need only the second line. To change settings such as the Etsy key
 - Artwork and wallet balances are in the `data` folder on the server. Updates leave it alone, but it needs its own backup.
 - The first run makes a new database on the server and adds the catalog and the first accounts (`npm run seed`). Atlas is not used. Use the PM2 app as one process only: balances are kept in its memory.
 
+## Admin panel
+
+Log in with an admin account and you land on `/admin`: users, orders, products, stores, catalog prices, wallets and a log of every admin change.
+The first admin is `admin@printoutly.test` with `DEMO_PASSWORD` from `.env.local`. On the server, `node scripts/server/env.mjs get DEMO_PASSWORD` shows it.
+To make your own admin login, run `npm run admin` and type an email and password. It also resets a forgotten admin password.
+Never put them in the code: this repository is public. You can also open any user and press **Make admin**. The rules live in `lib/admin.js` (pages) and `requireUser("admin")` (API).
+
 ## How billing works
 
 1. **Authorize**: an order arrives and its cost moves from available to reserved. If the wallet is short, the order waits and is funded by the next top-up.

@@ -33,6 +33,7 @@ export const POST = route(async (req, { platform }) => {
 
   const user = await User.findById(store.user);
   if (!user) throw new ApiError(401, "Signature check failed.");
+  if (user.suspendedAt) throw new ApiError(403, "This Printoutly account is suspended.");
   await Store.updateOne({ _id: store._id }, { lastEventAt: new Date() });
   const { order, duplicate } = await createOrder({ user, store, ...parsed });
   return { orderId: order._id, number: order.number, status: order.status, duplicate };

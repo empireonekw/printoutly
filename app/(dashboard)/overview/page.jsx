@@ -14,7 +14,7 @@ const DAY = 86_400_000;
 
 export default async function Overview() {
   const user = await requirePageUser();
-  if (user.role === "admin") redirect("/orders");
+  if (user.role === "admin") redirect("/admin");
   const owner = { user: user._id };
   const now = Date.now();
   const [recent, latest, waiting, ready, products, stores, balance] = await Promise.all([

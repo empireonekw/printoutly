@@ -16,6 +16,9 @@ const schema = new mongoose.Schema(
     // Etsy listings made from this product. done: false means a draft that stopped halfway.
     etsy: [{ _id: false, shopId: Number, listingId: Number, done: Boolean, at: Date }],
     archived: { type: Boolean, default: false },
+    // Taken down by an admin. Unlike archived products, orders for it are refused.
+    blocked: { type: Boolean, default: false },
+    blockReason: String,
   },
   { timestamps: true }
 );

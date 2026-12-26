@@ -3,12 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { api, Badge, Field, PageHeader, useToast } from "@/components/ui";
-import { dayTime, money } from "@/lib/format";
-
-const TYPE = {
-  topup: ["Top-up", "green"], hold: ["Reserved", "yellow"], capture: ["Charged", "blue"],
-  release: ["Released", "grey"], refund: ["Refunded", "green"], payout: ["Payout", "grey"],
-};
+import { dayTime, LEDGER_TYPE, money } from "@/lib/format";
 
 export default function Billing({ balance, entries, waiting }) {
   const router = useRouter();
@@ -76,7 +71,7 @@ export default function Billing({ balance, entries, waiting }) {
                 {entries.map((e) => (
                   <tr key={e.id}>
                     <td className="px-4 py-3 whitespace-nowrap">{dayTime(e.at)}</td>
-                    <td className="px-4"><Badge tone={TYPE[e.type][1]}>{TYPE[e.type][0]}</Badge></td>
+                    <td className="px-4"><Badge tone={LEDGER_TYPE[e.type].tone}>{LEDGER_TYPE[e.type].label}</Badge></td>
                     <td className="px-4">{e.memo}</td>
                     <td className="px-4 text-right font-semibold">{money(e.amountCents)}</td>
                     <td className="px-4 text-right">{money(e.availableAfter)}</td>

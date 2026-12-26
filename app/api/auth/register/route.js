@@ -19,7 +19,7 @@ export const POST = route(async (req) => {
   await connectDb();
   let user;
   try {
-    // Role is never read from the request: admins are created by the seed script only.
+    // Role is never read from the request: the first admin comes from the seed script, others from the admin panel.
     user = await User.create({ name, businessName, email, passwordHash: await hashPassword(body.password) });
   } catch (err) {
     if (err.code === 11000) throw new ApiError(409, "That email already has an account. Log in instead.");

@@ -177,3 +177,15 @@ test("etsy listings: every catalog item has a category, valid SKUs and matching 
   const v = (id, values) => ({ property_values: [{ property_id: 513, value_ids: [id], values }] });
   assert.deepEqual(variationImages({ products: [v(1, ["Ink"]), v(1, ["Ink"]), v(2, ["Sky"])] }, { Ink: 9 }), [{ property_id: 513, value_id: 1, image_id: 9 }]);
 });
+
+test("wallet adjustments: once per key, never below zero, included in the totals", async () => {
+  const { createMockGateway } = await import("../lib/payments/mockMemoryGateway.js");
+  const g = createMockGateway();
+  const add = { userId: "u", amountCents: 500, memo: "Goodwill", idempotencyKey: "a" };
+  await g.adjust(add);
+  assert.equal((await g.adjust(add)).replayed, true);
+  await assert.rejects(g.adjust({ ...add, amountCents: 900 }), /already used/);
+  await assert.rejects(g.adjust({ ...add, amountCents: -501, idempotencyKey: "b" }), /available balance/);
+  await g.adjust({ ...add, amountCents: -200, idempotencyKey: "c" });
+  assert.deepEqual(await g.getTotals(), { available: 300, held: 0 });
+});

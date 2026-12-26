@@ -21,7 +21,7 @@ export const POST = route(async (_req, { id }) => {
   const user = await requireUser();
   const store = await Store.findOne({ _id: objectId(id, "Store"), user: user._id }).select("+secretEnc");
   if (!store) throw new ApiError(404, "Store not found.");
-  const base = { user: user._id, archived: false };
+  const base = { user: user._id, archived: false, blocked: { $ne: true } };
   let products = await Product.find({ ...base, stores: store._id }).populate("catalogItem");
   if (!products.length) products = await Product.find(base).populate("catalogItem");
   if (!products.length) throw new ApiError(409, "Create a product first, then send a test order.");

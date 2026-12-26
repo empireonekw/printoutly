@@ -58,10 +58,11 @@ export default function ProductList({ products, etsyStores }) {
               <p className="text-sm text-soft">
                 {money(p.retailCents - p.catalogItem.baseCents)} margin before shipping{p.stores.length > 0 && `, listed in ${p.stores.map((s) => s.name).join(", ")}`}
               </p>
+              {p.blocked && <p className="mt-1 text-sm font-semibold text-tomato">Taken down by Printoutly: {p.blockReason} New orders for it are refused.</p>}
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <Link href={`/products/${p._id}`} className="btn btn-plain btn-sm">Edit</Link>
                 <button className="btn btn-plain btn-sm" onClick={() => setSkus(p)}>SKUs</button>
-                <button className="btn btn-plain btn-sm" onClick={() => setPublishing(p)}>{onEtsy(p, etsyStores) ? "On Etsy" : "Publish to Etsy"}</button>
+                {!p.blocked && <button className="btn btn-plain btn-sm" onClick={() => setPublishing(p)}>{onEtsy(p, etsyStores) ? "On Etsy" : "Publish to Etsy"}</button>}
                 <button className="btn btn-quiet btn-sm ml-auto text-soft" onClick={() => setRemoving(p)} aria-label={`Archive ${p.title}`}><Icon name="trash" size={18} /></button>
               </div>
             </li>
